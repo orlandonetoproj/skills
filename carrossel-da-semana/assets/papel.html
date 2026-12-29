@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+<defs>
+<!-- folha de papel: borda levemente torta, fibra, espessura clara de um lado e duas sombras (contato e altura) -->
+<filter id="papel" filterUnits="userSpaceOnUse" x="-1300" y="-1500" width="3700" height="3700" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4" result="torto"/><feDisplacementMap in="SourceGraphic" in2="torto" scale="7" xChannelSelector="R" yChannelSelector="G" result="f"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".55 .7" numOctaves="4" seed="9" result="fib"/><feDiffuseLighting in="fib" surfaceScale="1.5" diffuseConstant="1.05" lighting-color="#fff" result="luz"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting>
+  <feComposite in="f" in2="luz" operator="arithmetic" k1="1.02" k2=".06" k3="0" k4="0" result="t"/><feComposite in="t" in2="f" operator="in" result="tex"/>
+  <feOffset in="f" dx="2.4" dy="2.8" result="d"/><feComposite in="f" in2="d" operator="out" result="bd"/><feFlood flood-color="#fff" flood-opacity=".55"/><feComposite in2="bd" operator="in" result="borda"/>
+  <feGaussianBlur in="f" stdDeviation="3.2"/><feOffset dx="3" dy="5" result="s1"/><feFlood flood-color="#0c1a16" flood-opacity=".38"/><feComposite in2="s1" operator="in" result="S1"/>
+  <feGaussianBlur in="f" stdDeviation="17"/><feOffset dx="12" dy="22" result="s2"/><feFlood flood-color="#0c1a16" flood-opacity=".3"/><feComposite in2="s2" operator="in" result="S2"/>
+  <feMerge><feMergeNode in="S2"/><feMergeNode in="S1"/><feMergeNode in="tex"/><feMergeNode in="borda"/></feMerge>
+</filter>
+<!-- mesa: a folha de fundo, com fibra bem de leve -->
+<filter id="mesa" filterUnits="userSpaceOnUse" x="-20" y="-20" width="1120" height="1480" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".5 .65" numOctaves="4" seed="5" result="fib"/><feDiffuseLighting in="fib" surfaceScale=".6" diffuseConstant="1.2" lighting-color="#fff" result="luz"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></filter>
+<!-- peça colada, quase sem altura -->
+<filter id="colado" filterUnits="userSpaceOnUse" x="-1300" y="-1500" width="3700" height="3700" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency=".55 .7" numOctaves="4" seed="2" result="fib"/><feDiffuseLighting in="fib" surfaceScale="1.4" diffuseConstant="1.05" lighting-color="#fff" result="luz"><feDistantLight azimuth="235" elevation="62"/></feDiffuseLighting>
+  <feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="1.02" k2=".06" k3="0" k4="0" result="t"/><feComposite in="t" in2="SourceGraphic" operator="in" result="tex"/>
+  <feGaussianBlur in="SourceAlpha" stdDeviation="2.2"/><feOffset dx="2" dy="4" result="s1"/><feFlood flood-color="#0c1a16" flood-opacity=".34"/><feComposite in2="s1" operator="in" result="S1"/><feMerge><feMergeNode in="S1"/><feMergeNode in="tex"/></feMerge>
+</filter>
+</defs><g id="g"></g></svg>
+<script>
+// Ajudantes para desenhar com recorte de papel. Cada folha de papel é um <g filter="url(#papel)">: quem vem depois fica em cima e faz sombra em quem vem antes.
+const tom = (h, k) => '#' + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))).toString(16).padStart(2, '0'); }).join('');
+const peca = (d, cor, mais = '') => `<path d="${d}" fill="${cor}" ${mais}/>`;
+const papel = (dentro, t = '', f = 'papel') => `<g ${t && `transform="${t}"`}><g filter="url(#${f})">${dentro}</g></g>`;
+// folha dobrada no meio: uma metade pega luz, a outra não. curva entorta a ponta; corte abre os dentes da monstera
+function folha(x, y, comp, larg, giro, cor, { curva = 0, corte = 0, cabo = 0 } = {}) {
+  const c = curva, L = larg / 2, eixo = `C ${c * .1} ${-comp * .35} ${c * .45} ${-comp * .7} ${c} ${-comp}`, lado = s => `M0 0 C ${s * L * 1.25 + c * .05} ${-comp * .12} ${s * L * 1.2 + c * .6} ${-comp * .66} ${c} ${-comp} C ${c * .45} ${-comp * .7} ${c * .1} ${-comp * .35} 0 0Z`;
+  let dentes = ''; for (let k = 0; k < corte; k++) for (const s of [-1, 1]) { const yy = -comp * (.24 + k * .5 / corte), px = c * .3 * (k / corte); dentes += `M${px + s * L * .32} ${yy} L${s * L * 1.6 + px} ${yy - comp * .035} L${s * L * 1.6 + px} ${yy + comp * .055}Z`; }
+  const id = 'm' + Math.random().toString(36).slice(2), mask = corte ? `<mask id="${id}"><rect x="-900" y="-1200" width="1800" height="1500" fill="#fff"/><path d="${dentes}" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round"/></mask>` : '';
+  return `<g transform="translate(${x} ${y}) rotate(${giro})"><g filter="url(#papel)">${mask}<g ${corte ? `mask="url(#${id})"` : ''}>${cabo ? `<path d="M0 ${cabo} L0 0" stroke="${tom(cor, -.18)}" stroke-width="13" stroke-linecap="round"/>` : ''}${peca(lado(-1), tom(cor, .13))}${peca(lado(1), tom(cor, -.13))}<path d="M0 0 ${eixo}" fill="none" stroke="${tom(cor, .32)}" stroke-width="4"/></g></g></g>`;
+}
+// vaso visto de frente: corpo, faixa de sombra e a borda como uma folha por cima
+const vaso = (cx, y, w, h, cor) => papel(peca(`M${cx - w * .46} ${y + h * .1} L${cx + w * .46} ${y + h * .1} L${cx + w * .34} ${y + h} Q${cx + w * .33} ${y + h + 16} ${cx + w * .29} ${y + h + 16} L${cx - w * .29} ${y + h + 16} Q${cx - w * .33} ${y + h + 16} ${cx - w * .34} ${y + h}Z`, cor) + peca(`M${cx + w * .16} ${y + h * .1} L${cx + w * .46} ${y + h * .1} L${cx + w * .34} ${y + h} Q${cx + w * .33} ${y + h + 16} ${cx + w * .29} ${y + h + 16} L${cx + w * .1} ${y + h + 16}Z`, tom(cor, -.12))) + papel(`<rect x="${cx - w / 2}" y="${y - 34}" width="${w}" height="${Math.round(h * .24)}" rx="12" fill="${tom(cor, .1)}"/>`);
+const gota = (x, y, r, cor, giro = 0) => papel(peca(`M0 ${-r * 1.7} C ${r * .3} ${-r} ${r} ${-r * .5} ${r} ${r * .1} A ${r} ${r} 0 1 1 ${-r} ${r * .1} C ${-r} ${-r * .5} ${-r * .3} ${-r} 0 ${-r * 1.7}Z`, cor) + peca(`M${-r * .5} ${r * .1} A ${r * .55} ${r * .55} 0 0 0 ${-r * .02} ${r * .62}`, 'none', `stroke="${tom(cor, .5)}" stroke-width="${r * .16}" stroke-linecap="round"`), `translate(${x} ${y}) rotate(${giro})`);
+// faixa de onda de ponta a ponta; o que fica atrás dela parece mergulhado
+const onda = (y, alt, passo, desl, cor) => { let d = `M-80 1560 L-80 ${y}`; for (let x = -80 + desl; x < 1240; x += passo) d += ` Q${x + passo / 4} ${y - alt} ${x + passo / 2} ${y} T${x + passo} ${y}`; return papel(peca(d + ' L1240 1560Z', cor)); };
+function desenha(c) { document.getElementById('g').innerHTML = `<rect x="-20" y="-20" width="1120" height="1480" fill="${c.fundo}" filter="url(#mesa)"/>` + c.desenho(); }
+</script>

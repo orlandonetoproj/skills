@@ -1,0 +1,6 @@
+faster-whisper==1.2.1
+numpy
+opencv-python-headless>=4.8
+Pillow>=10
+imageio-ffmpeg
+certifi

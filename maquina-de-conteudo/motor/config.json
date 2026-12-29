@@ -1,0 +1,11 @@
+{
+  "ia": "manual",
+  "modelo_claude": "opus",
+  "modelo_api": "claude-opus-5-6",
+  "modelo_transcricao": "auto",
+  "marca_padrao": "",
+  "revisoes": 2,
+  "porta": 8765,
+  "fotos": "auto",
+  "video_longo": true
+}
