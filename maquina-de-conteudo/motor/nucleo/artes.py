@@ -132,7 +132,7 @@ def enquadrar(img, rosto, lw, lh, alt_rosto=.24, cx=.5, cy=.4, esconde=None):
             c = base + (maxh - base) * n / 40; a, b = max(0, meio - c * .75), min(IH - c, meio - c * .2)
             ops += [(c, a + (b - a) * j / 40) for j in range(41)] if b >= a else [(c, max(0, min(IH - c, meio - c * cy)))]
         ch, y = min(ops, key=lambda o: custo(*o))
-    cw = ch * prop; x = min(max(0, rosto["x"] + rosto["w"] / 2 - cw * cx), IW - cw); k = lh / ch
+    cw = min(ch * prop, IW); x = max(0, min(rosto["x"] + rosto["w"] / 2 - cw * cx, IW - cw)); y = max(0, min(y, IH - ch)); k = lh / ch  # rosto que enche a tela não pode empurrar o recorte para fora da foto
     out = img.resize((lw, lh), Image.LANCZOS, box=(x, y, x + cw, y + ch))
     if k > 1.2: out = out.filter(ImageFilter.UnsharpMask(2.2, 70, 2))
     r = {"x": (rosto["x"] - x) * k, "y": (rosto["y"] - y) * k, "w": rosto["w"] * k, "h": rosto["h"] * k}
